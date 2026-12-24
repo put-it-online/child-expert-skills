@@ -1,0 +1,12 @@
+{
+  "name": "child-expert-skills",
+  "description": "Evidence-based advisers on how children aged 2 to 12 learn.",
+  "owner": { "name": "Wim Put" },
+  "plugins": [
+    {
+      "name": "child-expert-skills",
+      "source": "./",
+      "description": "Ten evidence-based advisers for people who build learning apps and exercises for children aged 2 to 12, and one skill that answers the everyday questions of parents."
+    }
+  ]
+}
