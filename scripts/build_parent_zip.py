@@ -25,10 +25,13 @@ def collect(repo):
     topics = {f"topics/{path.name}": path for path in (skill / "topics").glob("*.md")}
     if not topics:
         raise FileNotFoundError(f"no topic files in {skill / 'topics'}")
+    goals = {f"goals/{path.name}": path for path in (skill / "goals").glob("*.md")}
+    if not goals:
+        raise FileNotFoundError(f"no goals files in {skill / 'goals'}")
     for path in files.values():
         if not path.is_file():
             raise FileNotFoundError(f"missing file {path}")
-    return {**files, **topics}
+    return {**files, **goals, **topics}
 
 
 def build(repo):

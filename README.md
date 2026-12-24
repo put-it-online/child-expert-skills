@@ -29,6 +29,9 @@ A small package of checked information that you add to Claude, an AI assistant y
 | Hands and daily skills | "Can my child start school without being potty trained?" |
 | Moving and play | "How does my child learn to ride a bike?" |
 | Ready for school | "Does my child need to know letters before first grade?" |
+| What a child learns in each class | "What does my daughter learn in third grade?" |
+
+You can ask that last question for every class, from kindergarten to sixth grade. The goals are what the school works towards, not a test for your child. Schools do not all plan the same step in the same year, so your school may do it earlier or later.
 
 ### What it will not do
 
@@ -163,9 +166,13 @@ A statement without a source does not count. Every source stands in the `sources
 
 #### How the parent skill was made
 
-`ask-about-my-child` is a selection from the ten skills, rewritten in plain words for parents. Each entry names the rules it comes from. A second agent, which had not written the entry, compared it with those rules and corrected it where it said too much or left out a limit. That check was against our rules, not against the original studies again.
+`ask-about-my-child` has two parts, both rewritten in plain words for parents.
 
-A script, `skills/ask-about-my-child/scripts/check_topics.py`, guards the links between the two. It reports an error when an entry cites a rule or source that does not exist, covers ages its rules do not cover, or claims stronger evidence than its weakest rule. It cannot judge whether the wording is right.
+**The answers to everyday questions** are a selection from the ten skills. Each entry names the rules it comes from. A second agent, which had not written the entry, compared it with those rules and corrected it where it said too much or left out a limit. That check was against our rules, not against the original studies again.
+
+**The school goals by class** are not a selection: all 163 goals of `ready-for-first-grade` and all 609 goals of `ready-for-secondary-school` are included. A second agent compared every line with the goal it comes from.
+
+A script, `skills/ask-about-my-child/scripts/check_topics.py`, guards the links with the other skills. It reports an error when a school goal is missing. It also reports an error when an entry cites a rule or source that does not exist, covers ages its rules do not cover, or claims stronger evidence than its weakest rule. It cannot judge whether the wording is right.
 
 The skill was also tried on fictional questions from parents and children.
 

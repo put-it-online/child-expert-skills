@@ -18,6 +18,7 @@ class BuildTest(unittest.TestCase):
         self.zip = self.root / "downloads" / "ask-about-my-child.zip"
         self.skill = self.root / "skills" / "ask-about-my-child"
         for name in ("SKILL.md", "urgent-notes.md", "topics/b.md", "topics/a.md", "topics/.DS_Store",
+                     "goals/kindergarten.md", "goals/.DS_Store",
                      "scripts/check_topics.py", "scripts/__pycache__/x.pyc"):
             path = self.skill / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -33,8 +34,8 @@ class BuildTest(unittest.TestCase):
         with zipfile.ZipFile(self.zip) as archive:
             self.assertIsNone(archive.testzip())
             self.assertEqual(archive.namelist(), [
-                "ask-about-my-child/LICENSE", "ask-about-my-child/SKILL.md", "ask-about-my-child/topics/a.md",
-                "ask-about-my-child/topics/b.md", "ask-about-my-child/urgent-notes.md"])
+                "ask-about-my-child/LICENSE", "ask-about-my-child/SKILL.md", "ask-about-my-child/goals/kindergarten.md",
+                "ask-about-my-child/topics/a.md", "ask-about-my-child/topics/b.md", "ask-about-my-child/urgent-notes.md"])
             self.assertEqual(archive.read("ask-about-my-child/topics/a.md"), b"topics/a.md")
 
     def test_same_bytes_whatever_the_file_times_and_modes(self):
@@ -60,6 +61,13 @@ class BuildTest(unittest.TestCase):
         result = self.run_cli()
         self.assertEqual(result.returncode, 1)
         self.assertIn("urgent-notes.md", result.stdout)
+        self.assertFalse(self.zip.exists())
+
+    def test_without_goals_builds_nothing(self):
+        (self.skill / "goals" / "kindergarten.md").unlink()
+        result = self.run_cli()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no goals files", result.stdout)
         self.assertFalse(self.zip.exists())
 
 

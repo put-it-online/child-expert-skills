@@ -20,6 +20,7 @@ license: CC-BY-SA-4.0
 # Ask
 
 Read `urgent-notes.md`, then `topics/sleep-and-screens.md`.
+Goals: `goals/kindergarten.md`, `goals/grades-1-and-2.md`, `goals/grades-3-and-4.md`, `goals/grades-5-and-6.md`.
 """
 
 TOPIC = """# Sleep and screens
@@ -109,6 +110,31 @@ GOALS = """# Goals
 - sources: G001
 """
 
+FIRST, SECOND = "ready-for-first-grade", "ready-for-secondary-school"
+OFFICIAL, STEP = "official goal, to reach", "curriculum of KOV"
+
+
+def goal_file(skill, lines):
+    """Return a goals file; every line is (years, origin label, goal ID)."""
+    body = "".join(f"- Does {goal} well. | {years} | {label} | {goal}\n" for years, label, goal in lines)
+    return (f"# What school works towards\n\nThese are no test.\n\nsource: {skill}\n\n## Letters\n\n{body}\n"
+            f"## Sources\n\n- {skill}:G001 | Government (2025). Goals | https://example.org/g\n")
+
+
+def goal_source(goals):
+    """Return a goals file of a ready-for-* skill; every goal is (ID, school years, goal-origin)."""
+    return "# Goals\n" + "".join(
+        f"\n### {goal}: Title\n- statement: Does it.\n- ages: 4-6\n- school-year: {years}\n- goal-origin: {origin}\n"
+        for goal, years, origin in goals)
+
+
+GOAL_FILES = {
+    "kindergarten": goal_file(FIRST, [("K1, K2", STEP, "KIN-01"), ("K3, G1", OFFICIAL, "KIN-02")]),
+    "grades-1-and-2": goal_file(SECOND, [("G1, G2", STEP, "PRI-01"), ("G2, G3", STEP, "PRI-02")]),
+    "grades-3-and-4": goal_file(SECOND, [("G2, G3", STEP, "PRI-02"), ("G4", OFFICIAL, "PRI-03")]),
+    "grades-5-and-6": goal_file(SECOND, [("G5, G6", "research", "PRI-04")]),
+}
+
 
 class Case(unittest.TestCase):
     def setUp(self):
@@ -127,6 +153,18 @@ class Case(unittest.TestCase):
         self.write(psych / "sources.md", "- S001 | Mindell. https://doi.org/10.1/a | type: x\n- S002 | Someone. | type: x\n")
         self.write(ready / "goals" / "letters.md", GOALS)
         self.write(ready / "sources.md", "- G001 | Government. https://example.org/g | type: x\n")
+        for name, text in GOAL_FILES.items():
+            self.write(self.goals(name), text)
+        for skill, goals in (
+            (FIRST, [("KIN-01", "K1, K2", "curriculum: KOV Op.stap"), ("KIN-02", "K3, G1", "official-to-reach: MD 1.1")]),
+            (SECOND, [("PRI-01", "G1, G2", "curriculum: KOV"), ("PRI-02", "G2, G3", "curriculum: KOV"),
+                      ("PRI-03", "G4", "official-to-reach: MD 2"), ("PRI-04", "G5, G6", "research: G001")]),
+        ):
+            self.write(self.root / "skills" / skill / "goals" / "letters.md", goal_source(goals))
+            self.write(self.root / "skills" / skill / "sources.md", "- G001 | Government. https://example.org/g | type: x\n")
+
+    def goals(self, name):
+        return self.skill / "goals" / f"{name}.md"
 
     def write(self, path, text):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -312,6 +350,108 @@ class SiblingTest(Case):
                 self.assertEqual(self.errors(), [])
 
 
+class GoalsFormatTest(Case):
+    def test_line_problems(self):
+        line = "- Does KIN-01 well. | K1, K2 | curriculum of KOV | KIN-01\n"
+        cases = [
+            (line, line.replace("- ", "* ", 1), "goal line must look like"),
+            (line, line.replace(" | KIN-01", ""), "goal line must look like"),
+            (line, line.replace("well.", "well | good."), "goal line must look like"),
+            (line, line.replace(" | K1", "  | K1"), "goal line must look like"),
+            (line, line.replace("Does KIN-01 well.", ""), "empty text"),
+            (line, line.replace("Does KIN-01 well.", " "), "empty text"),
+            (line, line.replace("KIN-01\n", "kin-1\n"), "goal line must look like"),
+            (line, line.replace("K1, K2", "K1,K2"), "school years 'K1,K2'"),
+            (line, line.replace("K1, K2", "K2, K1"), "school years 'K2, K1'"),
+            (line, line.replace("K1, K2", "K9"), "school years 'K9'"),
+            (line, line.replace("K1, K2", "G3"), "no year of this file"),
+            (line, line.replace("curriculum of KOV", "curriculum"), "unknown origin 'curriculum'"),
+            (line, line + line, "KIN-01 stands here 2 times"),
+            (line, line.replace("Does", "TODO Does"), "TODO"),
+            ("# What school works towards", "# TODO title", "TODO"),
+            ("# What school works towards\n", "", "title"),
+            ("These are no test.\n", "", "introduction"),
+            ("source: ready-for-first-grade\n", "", "source: ready-for-first-grade"),
+            ("source: ready-for-first-grade\n", "source: ready-for-secondary-school\n", "source: ready-for-first-grade"),
+            ("## Sources", "## Links", "## Sources"),
+            ("- ready-for-first-grade:G001 | Government (2025). Goals | https://example.org/g\n", "", "no source under ## Sources"),
+            ("| https://example.org/g", "| none", "source line"),
+        ]
+        for old, new, message in cases:
+            with self.subTest(message=message, new=new):
+                self.write(self.goals("kindergarten"), GOAL_FILES["kindergarten"])
+                self.change(old, new, self.goals("kindergarten"))
+                self.assertError(message)
+
+    def test_long_text_is_a_warning(self):
+        self.change("Does KIN-01 well.", "word " * 44 + "word", self.goals("kindergarten"))
+        self.assertEqual(check_topics.check(self.root).warnings, [])
+        self.change("word", "word word", self.goals("kindergarten"))
+        report = check_topics.check(self.root)
+        self.assertEqual(report.errors, [])
+        self.assertTrue(any("46 words" in w for w in report.warnings), report.warnings)
+
+    def test_every_file_is_there_and_named_in_skill(self):
+        self.change("`goals/kindergarten.md`, ", "", self.skill / "SKILL.md")
+        self.assertError("kindergarten.md is not named in SKILL.md")
+        self.goals("grades-5-and-6").unlink()
+        self.assertError("goals/grades-5-and-6.md: the file is missing")
+        self.write(self.goals("grade-7"), GOAL_FILES["kindergarten"])
+        self.assertError("goals/grade-7.md: unknown goals file")
+
+
+class GoalsSiblingTest(Case):
+    def test_goal_left_out(self):
+        self.change("- Does PRI-02 well. | G2, G3 | curriculum of KOV | PRI-02\n", "", self.goals("grades-3-and-4"))
+        self.assertError("goals/grades-3-and-4.md: PRI-02 is missing")
+
+    def test_goal_in_a_file_of_other_years(self):
+        self.change("## Sources", "- Does it. | G5, G6 | research | PRI-04\n\n## Sources", self.goals("grades-3-and-4"))
+        self.assertError("goals/grades-3-and-4.md: PRI-04 does not belong in this file")
+
+    def test_unknown_goal(self):
+        self.change("| KIN-01", "| KIN-77", self.goals("kindergarten"))
+        self.assertError("KIN-77 does not exist in ready-for-first-grade")
+
+    def test_years_and_origin_are_those_of_the_source(self):
+        self.change("K1, K2", "K1", self.goals("kindergarten"))
+        self.assertError("KIN-01: school years 'K1' must be 'K1, K2'")
+        self.change("official goal, to reach", "official goal, to pursue", self.goals("kindergarten"))
+        self.assertError("KIN-02: origin 'official goal, to pursue' must be 'official goal, to reach'")
+
+    def test_origin_labels(self):
+        cases = {
+            "official-to-reach: MD 1.1": "official goal, to reach",
+            "official-to-pursue: OD 2": "old official goal, to pursue",
+            "official-to-pursue: MD 2": "official goal, to pursue",
+            "curriculum: leerplan GO! 3": "curriculum of GO!",
+            "curriculum: OVSG Leer Lokaal, also KOV": "curriculum of OVSG",
+            "curriculum: Mediawijs": "learning line of Mediawijs",
+            "research: G001": "research",
+            "mapped: SLO": "Dutch goal (Netherlands)",
+            "guess": None,
+        }
+        for value, label in cases.items():
+            with self.subTest(value=value):
+                self.assertEqual(check_topics.origin_label(value), label)
+
+    def test_source_origin_without_a_label(self):
+        self.change("curriculum: KOV Op.stap", "guess", self.root / "skills" / FIRST / "goals" / "letters.md")
+        self.assertError("goal-origin 'guess' has no label")
+
+    def test_sources_match_the_skill(self):
+        self.change("https://example.org/g", "https://example.org/h", self.goals("kindergarten"))
+        self.assertError("goals/kindergarten.md: ready-for-first-grade:G001: the URL is not in")
+        self.change(":G001", ":G077", self.goals("kindergarten"))
+        self.assertError("ready-for-first-grade:G077 does not exist")
+
+    def test_one_missing_skill_is_reported_as_skipped(self):
+        shutil.rmtree(self.root / "skills" / FIRST)
+        report = check_topics.check(self.root)
+        self.assertEqual(report.errors, [])
+        self.assertTrue(any(n.startswith("SKIPPED") and "goals/kindergarten.md" in n for n in report.notes), report.notes)
+
+
 class CliTest(Case):
     def run_cli(self, root):
         return subprocess.run([sys.executable, str(SCRIPTS / "check_topics.py"), "--repo", str(root)],
@@ -334,6 +474,7 @@ class CliTest(Case):
                 result = self.run_cli(root)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertIn("SKIPPED", result.stdout)
+                self.assertIn("goals/kindergarten.md", result.stdout)
 
     def test_no_skill_is_an_error(self):
         self.assertEqual(self.run_cli(self.root / "specialists").returncode, 1)

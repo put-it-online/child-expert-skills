@@ -1,7 +1,7 @@
 {
   "name": "child-expert-skills",
   "description": "Ten evidence-based advisers for people who build learning apps and exercises for children aged 2 to 12, with a source behind every rule, and one skill that answers the everyday questions of parents.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": { "name": "Wim Put" },
   "repository": "https://github.com/put-it-online/child-expert-skills",
   "license": "CC-BY-SA-4.0",

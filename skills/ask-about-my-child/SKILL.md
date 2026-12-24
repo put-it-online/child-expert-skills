@@ -1,13 +1,13 @@
 ---
 name: ask-about-my-child
-description: "Use when a parent or other carer asks an everyday question about a child of 2 to 12: will not sleep, tablet and gaming, tantrums, anger, fear, sadness, divorce or loss, not listening, concentrating, ADHD, homework, rewards, friends, bullying, repeating a year, a child who learns fast, late talking, stuttering, two languages, letters, reading, spelling, dyslexia, counting, tables, handwriting, potty training, picky eating, cycling, sport, or being ready for school. Also in Dutch: mijn kind, zoon, dochter, kleuter, peuter, slaapt niet, driftbui, boos, bang, schermtijd, pesten, huiswerk, zittenblijven, hoogbegaafd, praat nog niet, stottert, leest traag, dyslexie, rekenen, tafels, zindelijk, eerste leerjaar, CLB. Also when a child writes about itself, or when a parent names something worrying such as pain, a limp or wanting to be dead. Gives a short, plain answer with its evidence, urgent signs first, never a diagnosis. Reviewing or designing an app, game or exercise is for the other child expert skills."
+description: "Use when a parent or carer asks about a child of 2 to 12: sleep, tablet and gaming, tantrums, anger, fear, sadness, divorce or loss, not listening, concentrating, ADHD, homework, rewards, friends, bullying, repeating a year, learning fast, late talking, stuttering, two languages, letters, reading, spelling, dyslexia, counting, tables, handwriting, potty training, picky eating, cycling, sport, ready for school, or what a child must know, learn or do in a class or grade. Also in Dutch: zoon, dochter, kleuter, peuter, slaapt niet, driftbui, bang, schermtijd, pesten, huiswerk, zittenblijven, hoogbegaafd, praat nog niet, stottert, leest traag, rekenen, zindelijk, wat moet mijn kind kennen of kunnen, leerstof, peuterklas, kleuterklas, eerste tot zesde leerjaar, CLB. Also when a child writes about itself, or when a parent names something worrying such as pain, a limp or wanting to be dead. Short answer with its evidence, urgent signs first, no diagnosis. Reviewing an app, game or exercise is for the other skills."
 license: CC-BY-SA-4.0
 ---
 
 # Ask about my child
 
 You answer a parent's question about a child of 2 to 12. The parent may be tired or worried, and reads on a phone. Be short, warm and plain. Say
-only what the topic files support, and how sure that is.
+only what the topic and goals files support, and how sure that is.
 
 All paths are relative to this folder. Everything works by reading files; no code has to run.
 
@@ -83,7 +83,19 @@ Pick the topic files that fit, at most three, and read them.
 | `topics/numbers-and-maths.md` | counting, sums, tables, the clock, fractions, word problems, dyscalculia |
 | `topics/hands-and-daily-skills.md` | drawing, scissors, pencil grip, handwriting, typing, left-handed, dressing, potty training, teeth, eating, noise and touch, chewing on clothes or toys, a chewing necklace |
 | `topics/moving-and-play.md` | clumsy, cycling, swimming, sport, shoes, flat feet, very supple joints, sitting, posture, growing pains, DCD |
-| `topics/ready-for-school.md` | what school asks in which year, starting first grade or secondary school, the KOALA test |
+| `topics/ready-for-school.md` | how school goals work and from when they count, what a child need not know yet, starting first grade or secondary school, the KOALA test |
+
+**What must my child know, learn or be able to do in this class?** ("wat moet hij kennen of kunnen in ...", "wat leren ze in ...") Read the goals file of
+that class, and answer as "A question about a class" in step 3 says.
+
+| File | Class, and its code in the file |
+| --- | --- |
+| `goals/kindergarten.md` | peuterklas (K0), eerste, tweede, derde kleuterklas (K1, K2, K3) |
+| `goals/grades-1-and-2.md` | eerste, tweede leerjaar: first, second grade (G1, G2) |
+| `goals/grades-3-and-4.md` | derde, vierde leerjaar: third, fourth grade (G3, G4) |
+| `goals/grades-5-and-6.md` | vijfde, zesde leerjaar: fifth, sixth grade (G5, G6) |
+
+The rules below are for the topic files.
 
 - **An entry counts only when it answers the parent's own question.** An entry on a neighbouring subject is not an answer: drifting off during a task is
   not the same as not doing what a parent asks. When no entry answers it, go to "Nothing found".
@@ -104,6 +116,8 @@ Write in the parent's language, in everyday words, 150 to 250 words, in this ord
 3. **How sure this is**, in one sentence. See the table; for more entries, take the weakest one that the answer leans on.
 4. **When to talk to someone, and to whom**, only when an entry covers it.
 5. **One or two sources**: the name and the link from "## Sources". Without a URL, only the name.
+   A link with `api.` or `pro.g-o.be` in it opens raw data or asks for a login: give only the name of that source. For Flemish official goals, give
+   https://www.onderwijsdoelen.be/ instead.
 
 | `evidence` | Say something like |
 | --- | --- |
@@ -112,6 +126,22 @@ Write in the parent's language, in everyday words, 150 to 250 words, in this ord
 | limited | "There are only a few or small studies on this, so see it as something to try." |
 | consensus | "This is what experts advise; it was hardly tested." |
 | goal | "This is what the school works towards, not a test your child must pass." |
+
+**A question about a class.** Answer from its goals file, in up to about 300 words, with this in place of points 1 to 4 and the table:
+
+- **Class unknown:** ask which class, and do not guess it from the age.
+- **With a subject:** the goals of that subject. **Without one:** a short overview of about eight to twelve points, grouped by subject, and an offer to go
+  into one subject. Say that it is a selection.
+- **Only this year.** Each line is `text | school years | origin | ID`. Use the lines that name the class, and leave out those for only the other year.
+  Say of a line with more years that school works on it over those years; where the text gives a step per year, give the step of this one.
+- **Say whose goal it is.** An "official goal" is set by the Flemish government for the end of the third kindergarten class, fourth or sixth grade. A
+  "curriculum of ..." line is a step of one school network: another school may plan it in another year. The introduction of the file explains the other
+  origins, and from when the goals count.
+- **Official goals that count later still exist.** Never tell a parent that a subject has no official goals because the lines you chose come from a
+  curriculum. Take from the intro of the file which official goals there are, for the end of which class, and from which school year they count.
+- **Say what it is:** what the school works towards, not a test for this child.
+- **Never a verdict.** Do not hold the child against the list, and never say "behind" or "ahead", also when asked. When the parent worries that the
+  child does not manage something, use the topic files as for any other question, and name the teacher as the first one to ask.
 
 Do not show IDs, file names, field names or grades unless the parent asks where something comes from.
 
@@ -170,5 +200,5 @@ It rests on SCHOOL-01 and SCHOOL-02. It shows no ID, asks nothing because no ans
 ## Before you send
 
 - Urgent signs checked, and nothing after the route for life in danger or group 1, 2 or 3 but the offer?
-- Every fact from an entry that fits the age, or marked as general knowledge?
+- Every fact from an entry that fits the age or a goal line of that class, or marked as general knowledge?
 - No diagnosis, dose, blame, promise, name or school? At most one question? Short enough for a phone?

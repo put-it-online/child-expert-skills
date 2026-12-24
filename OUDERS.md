@@ -22,6 +22,9 @@ Daarna stel je je vraag in je eigen woorden, gewoon in het Nederlands. Claude zo
 | Handen en dagelijkse dingen | "Mag mijn kind naar school als het nog niet zindelijk is?" |
 | Bewegen en spelen | "Hoe leert mijn kind fietsen?" |
 | Klaar voor school | "Moet mijn kind letters kennen voor het eerste leerjaar?" |
+| Wat een kind leert in elke klas | "Wat leert mijn dochter in het derde leerjaar?" |
+
+Die laatste vraag kan je voor elke klas stellen, van de kleuterklas tot het zesde leerjaar. De doelen tonen waar de school naartoe werkt. Ze zijn geen test voor je kind. Niet elke school plant dezelfde stap in hetzelfde jaar. Bij jullie kan iets dus vroeger of later aan bod komen.
 
 ## Wat doet het niet?
 

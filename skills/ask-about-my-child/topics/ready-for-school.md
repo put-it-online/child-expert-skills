@@ -1,6 +1,7 @@
 # Ready for school
 
 What the Flemish goals ask by school year, from kindergarten to the end of primary school, what a child does not need to know yet, and what helps a good start.
+These entries are the main points; the full list of goals by class is in the `goals/` folder, from kindergarten to sixth grade.
 How to help with reading and maths at home is in reading-and-spelling and numbers-and-maths; pencil grip, dressing and the toilet are in hands-and-daily-skills; talking is in speech-and-language.
 
 ## Answers
@@ -81,7 +82,7 @@ How to help with reading and maths at home is in reading-and-spelling and number
 - ages: 4-6
 - answer: Children learn to do a short, familiar task alone and step by step, and to say what they are going to do. They learn to wait for their turn, to follow one or two rules in a game, and to name how they feel. These goals become official from 2027-28.
 - evidence: goal
-- caveat: Until then they are voluntary. One school network (OVSG) says that its curriculum already includes such goals. They are goals to pursue for the group, not for each child.
+- caveat: Until then they are voluntary. One school network (OVSG) says in general that its curriculum shows the goals to pursue; we infer that these are among them, but did not read that part of the curriculum itself. They are goals to pursue for the group, not for each child.
 - from: ready-for-first-grade:ATT-02, ready-for-first-grade:ATT-03, ready-for-first-grade:ATT-05, ready-for-first-grade:ATT-06, ready-for-first-grade:SEW-01, ready-for-first-grade:SEW-03
 - sources: ready-for-first-grade:G056, ready-for-first-grade:G057, ready-for-first-grade:G032, ready-for-first-grade:G033
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Check the topic files of the ask-about-my-child skill.
+"""Check the topic files and the goals files of the ask-about-my-child skill.
 
 Usage: check_topics.py [--repo ROOT]
 ROOT is the repository, or a folder that holds only this skill (an unpacked ZIP). Prints one line per
 problem and exits 1 when there is any ERROR. When the other skills are there too, it also compares
-every entry with the rules and sources it cites; without them it says that it skipped that.
+every entry with the rules and sources it cites, and the goals files with the goals they come from; without them it says that it skipped that.
 """
 import argparse
 import re
@@ -38,6 +38,22 @@ ALL_YEARS = {
 }
 GRADES = ["consensus", "limited", "moderate", "strong"]  # weakest first
 
+FIRST_GRADE, SECONDARY = "ready-for-first-grade", "ready-for-secondary-school"
+# file: (the skill its goals come from, the school years it covers); kindergarten holds every goal of its skill
+GOAL_FILES = {
+    "kindergarten": (FIRST_GRADE, {"K0", "K1", "K2", "K3", "G1"}),
+    "grades-1-and-2": (SECONDARY, {"G1", "G2"}),
+    "grades-3-and-4": (SECONDARY, {"G3", "G4"}),
+    "grades-5-and-6": (SECONDARY, {"G5", "G6"}),
+}
+SCHOOL_YEARS = ["K0", "K1", "K2", "K3", "G1", "G2", "G3", "G4", "G5", "G6"]
+ORIGIN_LABELS = {
+    "official goal, to reach", "official goal, to pursue", "old official goal, to pursue", "curriculum of GO!",
+    "curriculum of OVSG", "curriculum of KOV", "learning line of Mediawijs", "research", "Dutch goal (Netherlands)",
+}
+MAX_GOAL_WORDS = 45
+
+GOAL_LINE_RE = re.compile(r"^- ([^|]*) \| ([^|]*\S) \| ([^|]*\S) \| ([A-Z]+-\d+)$")
 ENTRY_RE = re.compile(r"^### ([A-Z]+)-(\d{2}): \S.*$")
 FIELD_RE = re.compile(r"^- ([a-z-]+):[ \t]*(.*)$")
 QUALIFIED_RE = re.compile(r"^([a-z][a-z-]*):([A-Z]+-?\d+)$")
@@ -210,6 +226,113 @@ def check_source_list(topic, report):
             report.error(topic.where, f"{source} is used by no entry")
 
 
+# --- the format of one goals file ---------------------------------------------------------------
+
+class GoalFile:
+    def __init__(self, where, skill, covered):
+        self.where, self.skill, self.covered = where, skill, covered
+        self.lines, self.sources = [], {}  # lines: (goal ID, school years, origin label)
+
+
+def origin_label(value):
+    """Return the words for parents of a goal-origin value, or None when it has an unknown form."""
+    if value.startswith("official-to-reach"):
+        return "official goal, to reach"
+    if value.startswith("official-to-pursue: OD"):
+        return "old official goal, to pursue"
+    if value.startswith("official-to-pursue"):
+        return "official goal, to pursue"
+    network = re.search(r"\b(GO!|OVSG|KOV)", value) if value.startswith("curriculum") else None
+    if network:
+        return f"curriculum of {network.group(1)}"
+    if value.startswith("curriculum: Mediawijs"):
+        return "learning line of Mediawijs"
+    if value.startswith("research"):
+        return "research"
+    return "Dutch goal (Netherlands)" if value.startswith("mapped") else None
+
+
+def parse_goals(name, text, report):
+    skill, covered = GOAL_FILES[name]
+    goals = GoalFile(f"goals/{name}.md", skill, covered)
+    lines = text.splitlines()
+    if not lines or not re.match(r"^# \S", lines[0]):
+        report.error(goals.where, "the first line must be the title ('# ...')")
+    section, introduction, source_lines = None, False, []
+    for number, line in enumerate(lines, 1):
+        at = f"{goals.where}: line {number}"
+        if re.search(r"\bTODO\b", line):
+            report.error(at, "TODO is not filled in")
+        if not line.strip() or (number == 1 and line.startswith("# ")):
+            continue
+        if line.startswith("## "):
+            if section == SOURCES:
+                report.error(at, "## Sources must be the last section")
+            section = line[3:].strip()
+        elif line.startswith("#"):
+            report.error(at, "unexpected heading")
+        elif section is None:
+            if line.startswith("source:"):
+                source_lines.append(line.strip())
+            else:
+                introduction = True
+        elif section == SOURCES:
+            add_source(at, line, goals, report)
+        else:
+            add_goal(at, line, goals, report)
+    if not introduction:
+        report.error(goals.where, "the introduction under the title is missing")
+    if source_lines != [f"source: {skill}"]:
+        report.error(goals.where, f"one line above the first section must be 'source: {skill}'")
+    if section != SOURCES:
+        report.error(goals.where, "the last section must be ## Sources")
+    elif not goals.sources:
+        report.error(goals.where, "there is no source under ## Sources")
+    ids = [goal_id for goal_id, _, _ in goals.lines]
+    for goal_id in sorted(set(ids)):
+        if ids.count(goal_id) > 1:
+            report.error(goals.where, f"{goal_id} stands here {ids.count(goal_id)} times")
+    return goals
+
+
+def add_goal(at, line, goals, report):
+    match = GOAL_LINE_RE.match(line)
+    if not match or any(part != part.strip() for part in match.groups()[1:]):
+        report.error(at, "goal line must look like '- text | school years | origin | ID'")
+        return
+    text, school_years, origin, goal_id = match.groups()
+    if not text.strip():
+        report.error(at, f"{goal_id} has an empty text")
+    elif text != text.strip():
+        report.error(at, "goal line must look like '- text | school years | origin | ID'")
+    named = school_years.split(", ")
+    if named != [year for year in SCHOOL_YEARS if year in named]:
+        report.error(at, f"school years '{school_years}' must be some of {', '.join(SCHOOL_YEARS)}, in that order")
+    elif not goals.covered & set(named):
+        report.error(at, f"{goal_id} has no year of this file ({school_years})")
+    if origin not in ORIGIN_LABELS:
+        report.error(at, f"unknown origin '{origin}'")
+    count = len(text.split())
+    if count > MAX_GOAL_WORDS:
+        report.warn(at, f"the text of {goal_id} has {count} words, more than {MAX_GOAL_WORDS}")
+    goals.lines.append((goal_id, school_years, origin))
+
+
+def read_goals(skill, report):
+    """Return the goals files that are there; report the missing and the unknown ones."""
+    found = []
+    for path in sorted((skill / "goals").glob("*.md")):
+        if path.stem not in GOAL_FILES:
+            report.error(f"goals/{path.name}", "unknown goals file")
+    for name in GOAL_FILES:
+        path = skill / "goals" / f"{name}.md"
+        if path.is_file():
+            found.append(parse_goals(name, path.read_text(encoding="utf-8"), report))
+        else:
+            report.error(f"goals/{name}.md", "the file is missing")
+    return found
+
+
 # --- the skill folder ---------------------------------------------------------------------------
 
 def frontmatter_value(text, name):
@@ -225,14 +348,15 @@ def check_folder(skill, text, report):
         report.error("SKILL.md", "the frontmatter needs a description that starts with 'Use when'")
     if len(value) > MAX_DESCRIPTION:
         report.error("SKILL.md", f"the description has {len(value)} characters, more than {MAX_DESCRIPTION}")
-    named = set(re.findall(r"topics/([\w-]+\.md)", text))
-    present = {path.name for path in (skill / "topics").glob("*.md")}
-    for name in sorted(present - named):
-        report.error(f"topics/{name}", f"{name} is not named in SKILL.md")
-    for name in sorted(named - present):
-        report.error("SKILL.md", f"topics/{name} does not exist")
-    if not present:
-        report.error("topics", "there are no topic files")
+    for folder in ("topics", "goals"):
+        named = set(re.findall(rf"{folder}/([\w-]+\.md)", text))
+        present = {path.name for path in (skill / folder).glob("*.md")}
+        for name in sorted(present - named):
+            report.error(f"{folder}/{name}", f"{name} is not named in SKILL.md")
+        for name in sorted(named - present):
+            report.error("SKILL.md", f"{folder}/{name} does not exist")
+        if not present:
+            report.error(folder, f"there are no {folder} files")
     copy = skill / "urgent-notes.md"
     original = skill.parent.parent / "specialists" / "urgent-notes.md"
     if not copy.is_file():
@@ -253,8 +377,8 @@ def check_references(skill, path, report):
                 report.error(f"{where}: line {number}", f"'{target}' leaves the skill folder")
             elif link or FILE_RE.match(target):
                 name = target.split("#")[0]
-                if name.startswith("topics/") or (name.startswith("scripts/") and not (skill / "scripts").is_dir()):
-                    continue  # topics are checked by name; the ZIP for parents has no scripts
+                if name.startswith(("topics/", "goals/")) or (name.startswith("scripts/") and not (skill / "scripts").is_dir()):
+                    continue  # topics and goals are checked by name; the ZIP for parents has no scripts
                 if not (skill / name).exists() and not (path.parent / name).exists():
                     report.error(f"{where}: line {number}", f"'{target}' does not exist")
 
@@ -280,6 +404,15 @@ class Siblings:
 
     def __init__(self, folder):
         self.folder, self._rules, self._sources = folder, {}, {}
+
+    def goals(self, skill):
+        """Return {goal ID: (school years, goal-origin)} of a skill; empty when it is not here."""
+        found = {}
+        for path in sorted((self.folder / skill / "goals").glob("*.md")):
+            for block in re.split(r"^### ", path.read_text(encoding="utf-8"), flags=re.MULTILINE)[1:]:
+                fields = dict(re.findall(r"^- ([a-z-]+):[ \t]*(.*?)[ \t]*$", block, re.MULTILINE))
+                found[block.split(":", 1)[0]] = (fields.get("school-year", ""), fields.get("goal-origin", ""))
+        return found
 
     def exist(self):
         return any(path.parent.name != SKILL_NAME for path in self.folder.glob("*/sources.md"))
@@ -328,6 +461,11 @@ def urls_in(line):
 def check_against_siblings(topic, siblings, report):
     for entry in topic.entries:
         check_entry(entry, siblings, report)
+    check_urls(topic, siblings, report)
+
+
+def check_urls(topic, siblings, report):
+    """Compare the source list of a topic file or goals file with sources.md of the skills it names."""
     for source, url in topic.sources.items():
         line = siblings.source_line(source)
         if line is None:
@@ -337,6 +475,35 @@ def check_against_siblings(topic, siblings, report):
                 report.warn(topic.where, f"{source} says 'no URL', but that skill's sources.md has one")
         elif url not in urls_in(line):
             report.error(topic.where, f"{source}: the URL is not in that skill's sources.md")
+
+
+def check_goals_against_siblings(goals, siblings, report):
+    """Compare one goals file with its skill. Return False when that skill is not here."""
+    source = siblings.goals(goals.skill)
+    if not source:
+        return False
+    for goal_id, school_years, label in goals.lines:
+        where = f"{goals.where}: {goal_id}"
+        if goal_id not in source:
+            report.error(where, f"{goal_id} does not exist in {goals.skill}")
+            continue
+        expected_years, value = source[goal_id]
+        if school_years != expected_years:
+            report.error(where, f"school years '{school_years}' must be '{expected_years}'")
+        expected_label = origin_label(value)
+        if expected_label is None:
+            report.error(where, f"goal-origin '{value}' has no label for parents")
+        elif label != expected_label:
+            report.error(where, f"origin '{label}' must be '{expected_label}'")
+    present = {goal_id for goal_id, _, _ in goals.lines}
+    expected = {goal_id for goal_id, (value, _) in source.items()
+                if goals.skill == FIRST_GRADE or goals.covered & set(value.split(", "))}
+    for goal_id in sorted(expected - present):
+        report.error(goals.where, f"{goal_id} is missing")
+    for goal_id in sorted((present & set(source)) - expected):
+        report.error(goals.where, f"{goal_id} does not belong in this file ({source[goal_id][0]})")
+    check_urls(goals, siblings, report)
+    return True
 
 
 def check_entry(entry, siblings, report):
@@ -403,7 +570,9 @@ def check(root):
         if prefix is None:
             report.error(where, "no ID prefix is known for this file")
         topics.append(parse_topic(where, path.read_text(encoding="utf-8"), prefix, seen_ids, report))
-    for path in [skill / "SKILL.md", skill / "urgent-notes.md", *sorted((skill / "topics").glob("*.md"))]:
+    goal_files = read_goals(skill, report)
+    for path in [skill / "SKILL.md", skill / "urgent-notes.md", *sorted((skill / "topics").glob("*.md")),
+                 *sorted((skill / "goals").glob("*.md"))]:
         if path.is_file():
             check_references(skill, path, report)
     siblings = Siblings(skill.parent)
@@ -412,12 +581,17 @@ def check(root):
             check_against_siblings(topic, siblings, report)
     else:
         report.notes.append("SKIPPED: the other skills are not here, so rule IDs, source IDs, ages, evidence and URLs were not compared")
+    skipped = [goals.where for goals in goal_files if not check_goals_against_siblings(goals, siblings, report)]
+    if skipped:
+        report.notes.append("SKIPPED: the skills these goals come from are not here, so completeness, goal IDs, school years, "
+                            f"origins, source IDs and URLs were not compared: {', '.join(skipped)}")
+    report.notes.append(f"{len(goal_files)} goals files, {sum(len(goals.lines) for goals in goal_files)} goal lines")
     report.notes.append(f"{len(topics)} topic files, {sum(len(topic.entries) for topic in topics)} entries")
     return report
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Check the topic files of the ask-about-my-child skill.")
+    parser = argparse.ArgumentParser(description="Check the topic and goals files of the ask-about-my-child skill.")
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[3], help="the repository")
     report = check(parser.parse_args(argv).repo)
     for label, lines in (("ERROR", report.errors), ("WARN", report.warnings)):
